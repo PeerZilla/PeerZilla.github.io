@@ -1,8 +1,8 @@
 # The scripts this workflow calls are in scripts/. Actions are pinned to full
-# commit SHAs (tag in the trailing comment), resolved 2026-12-05. Still NOT
-# runnable until the `web` branch and protected environments exist and
-# .github/allowed_signers holds the owner's reviewed signing keys for tag
-# verification (doc 08).
+# commit SHAs (tag in the trailing comment), resolved 2026-12-05. The first
+# publish creates the `web` branch if it is missing. Protect the release
+# environments before relying on it, and add .github/allowed_signers with the
+# owner's reviewed signing keys before pushing release tags (doc 08).
 name: Verify and release
 on:
   pull_request:
@@ -60,6 +60,8 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: source
+      - name: Create empty web branch on first publish
+        run: source/scripts/init-web-branch.sh source
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: web

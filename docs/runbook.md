@@ -17,7 +17,7 @@ Always run `scripts/verify-dist.sh dist` afterwards. It checks checksums, the ex
 Publishing goes through `.github/workflows/release.yml` (build, push to the `web` branch, deploy with GitHub Pages in Actions mode). Before enabling it:
 
 1. Actions, cargo-deny (0.20.2), cargo-fuzz (0.13.2) and the fuzz nightly (nightly-2026-06-23) are already pinned. When updating a pin, use a full commit SHA with the tag in a trailing comment.
-2. Protect the `deployment` and `web` branches and the `github-pages` environment.
+2. Protect the `deployment` and `web` branches and the `github-pages` environment. The first publish creates `web` as an empty branch if it does not exist; protect it once it appears.
 3. Set Pages to "GitHub Actions" as its source.
 4. For signed tags, provide `PEERZILLA_ALLOWED_SIGNERS` to `scripts/verify-tag.sh`.
 

@@ -63,5 +63,5 @@ scripts/build-release.sh dist && scripts/verify-dist.sh dist
 3. **Real-device testing:** Safari on macOS and iOS, Android Chrome, Firefox, low-memory phones, background tabs and very large files.
 4. **Infrastructure:**
    - provision the broker host, TLS and a no-logging reverse proxy
-   - create the GitHub repository with the `deployment` and `web` branches, protected environments `release-web` and `github-pages`, and `.github/allowed_signers` for tag verification
+   - create the GitHub repository with the `deployment` branch (the first publish creates `web`), protected environments `release-web` and `github-pages`, and `.github/allowed_signers` for tag verification
    - configure Pages in Actions mode, then deploy and run `scripts/smoke.sh`
