@@ -5,7 +5,6 @@ use super::state::*;
 use super::{defer, ice_urls, now_s, sample, schedule_render, wall_s, with, BROKER_URL};
 use crate::engine::{Channel, SenderPeer, SenderState};
 use crate::pairing::{InviteSecret, SenderPairing};
-use std::collections::HashMap;
 use peerzilla_browser::random::BrowserRandom;
 use peerzilla_browser::rtc;
 use peerzilla_browser::signal::Ws;
@@ -24,6 +23,7 @@ use peerzilla_protocol::control::{Control, Reason};
 use peerzilla_protocol::frame::negotiate_frame;
 use peerzilla_protocol::manifest::Manifest;
 use peerzilla_protocol::signal::*;
+use std::collections::HashMap;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 

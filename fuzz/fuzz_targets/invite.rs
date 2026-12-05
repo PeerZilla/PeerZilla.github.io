@@ -9,7 +9,10 @@ fuzz_target!(|data: &[u8]| {
             assert!(n.len() == 12 && n.bytes().all(|b| b.is_ascii_digit()));
         }
         if let Ok(c) = InviteCode::parse(s) {
-            assert_eq!(InviteCode::parse(&c.digits()).map(|x| x.digits()), Ok(c.digits()));
+            assert_eq!(
+                InviteCode::parse(&c.digits()).map(|x| x.digits()),
+                Ok(c.digits())
+            );
         }
     }
 });

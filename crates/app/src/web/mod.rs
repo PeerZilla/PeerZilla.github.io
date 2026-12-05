@@ -7,13 +7,13 @@ pub mod state;
 pub mod views;
 
 use crate::i18n::{t, Locale};
-use state::{with, App};
 use peerzilla_browser::clock::BrowserClock;
 use peerzilla_browser::timer::{Interval, Timeout};
 use peerzilla_browser::{document, window};
 use peerzilla_core::clock::{Clock, ClockSample};
 use peerzilla_core::limits::Policy;
 use peerzilla_core::model::View;
+use state::{with, App};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 

@@ -3,14 +3,14 @@
 
 use super::channel::{Channel, EngineError, Incoming};
 use super::sender::RESUME_DONE;
-use sha2::{Digest, Sha256};
-use std::collections::VecDeque;
 use peerzilla_core::limits::MAX_FILES_PER_SHARE;
 use peerzilla_protocol::control::{Control, Reason, SinkKind, PROTOCOL_VERSION};
 use peerzilla_protocol::credit::ReceiverCredit;
 use peerzilla_protocol::frame::DataChunk;
 use peerzilla_protocol::manifest::{FileEntry, Manifest};
 use peerzilla_protocol::ProtocolError;
+use sha2::{Digest, Sha256};
+use std::collections::VecDeque;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ReceiverState {

@@ -2,9 +2,9 @@
 //! never panics, and resource counts stay within their configured bounds.
 #![no_main]
 use libfuzzer_sys::fuzz_target;
-use std::time::{Duration, Instant};
 use peerzilla_broker::registry::Registry;
 use peerzilla_protocol::signal::ClientMsg;
+use std::time::{Duration, Instant};
 
 fuzz_target!(|data: &[u8]| {
     let start = Instant::now();
@@ -14,7 +14,9 @@ fuzz_target!(|data: &[u8]| {
     }
     let mut now = start;
     for (i, line) in data.split(|b| *b == b'\n').take(256).enumerate() {
-        let Some((&sel, body)) = line.split_first() else { continue };
+        let Some((&sel, body)) = line.split_first() else {
+            continue;
+        };
         now += Duration::from_millis(u64::from(sel) * 50);
         match sel % 8 {
             7 => {

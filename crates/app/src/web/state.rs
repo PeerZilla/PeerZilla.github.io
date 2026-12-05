@@ -4,8 +4,6 @@
 use crate::engine::{ReceiverPeer, SenderPeer};
 use crate::i18n::Locale;
 use crate::pairing::{ReceiverPairing, SenderPairing};
-use std::cell::RefCell;
-use std::collections::HashMap;
 use peerzilla_browser::signal::Ws;
 use peerzilla_browser::sinks::{BlobSink, StreamSink};
 use peerzilla_browser::timer::{Interval, Timeout};
@@ -19,6 +17,8 @@ use peerzilla_core::state::SharePhase;
 use peerzilla_crypto::manual::ManualOffer;
 use peerzilla_crypto::DataKeys;
 use peerzilla_protocol::manifest::Manifest;
+use std::cell::RefCell;
+use std::collections::HashMap;
 use wasm_bindgen::prelude::*;
 use web_sys::{RtcDataChannel, RtcPeerConnection};
 

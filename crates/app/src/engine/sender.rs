@@ -1,13 +1,13 @@
 //! Sender peer state machine: bind, hello, manifest, per-file credit, receipt.
 
 use super::channel::{Channel, EngineError, Incoming};
-use sha2::{Digest, Sha256};
-use std::collections::VecDeque;
 use peerzilla_protocol::control::{Control, Reason, MAX_PAGE_FILES, PROTOCOL_VERSION};
 use peerzilla_protocol::credit::SenderCredit;
 use peerzilla_protocol::frame::{chunk_payload, DataChunk};
 use peerzilla_protocol::manifest::Manifest;
 use peerzilla_protocol::ProtocolError;
+use sha2::{Digest, Sha256};
+use std::collections::VecDeque;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SenderState {

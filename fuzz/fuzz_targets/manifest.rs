@@ -18,7 +18,9 @@ fuzz_target!(|data: &[u8]| {
         assert!(m.validate().is_ok());
         for (i, f) in m.files.iter().enumerate() {
             assert!(!f.name.is_empty() && !f.name.contains(['/', '\\', '\0']));
-            assert!(m.files[..i].iter().all(|g| !g.name.eq_ignore_ascii_case(&f.name)));
+            assert!(m.files[..i]
+                .iter()
+                .all(|g| !g.name.eq_ignore_ascii_case(&f.name)));
         }
     }
 });

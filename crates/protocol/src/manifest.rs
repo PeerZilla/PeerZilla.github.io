@@ -2,8 +2,8 @@
 
 use crate::cbor::{self, Value};
 use crate::ProtocolError;
-use sha2::{Digest, Sha256};
 use peerzilla_core::limits::{MAX_FILES_PER_SHARE, MAX_SAFE_INTEGER, MAX_SHARE_TOTAL_BYTES};
+use sha2::{Digest, Sha256};
 
 pub const MAX_NAME_BYTES: usize = 255;
 pub const MAX_MIME_BYTES: usize = 127;

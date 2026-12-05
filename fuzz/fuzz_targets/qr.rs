@@ -5,7 +5,9 @@ use libfuzzer_sys::fuzz_target;
 const MAX_SIDE: usize = 640;
 
 fuzz_target!(|data: &[u8]| {
-    let Some((&w, pixels)) = data.split_first() else { return };
+    let Some((&w, pixels)) = data.split_first() else {
+        return;
+    };
     let w = usize::from(w).clamp(1, MAX_SIDE);
     let h = (pixels.len() / w).min(MAX_SIDE);
     if h == 0 {

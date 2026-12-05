@@ -5,7 +5,6 @@ use super::state::*;
 use super::{defer, go, ice_urls, now_s, sample, schedule_render, wall_s, with, BROKER_URL};
 use crate::engine::{Action, Channel, ReceiverPeer, ReceiverState};
 use crate::pairing::{ReceiverPairing, ReceiverSecret};
-use std::rc::Rc;
 use peerzilla_browser::rtc;
 use peerzilla_browser::signal::Ws;
 use peerzilla_browser::sinks::{self, BlobSink, StreamSink};
@@ -19,6 +18,7 @@ use peerzilla_crypto::Role;
 use peerzilla_protocol::control::{Control, SinkKind};
 use peerzilla_protocol::frame::negotiate_frame;
 use peerzilla_protocol::signal::*;
+use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 
