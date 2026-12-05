@@ -1,0 +1,13 @@
+[package]
+name = "peerzilla-testkit"
+description = "Deterministic clocks, random sources, in-memory transports and faulty sinks for PeerZilla tests."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+peerzilla-core.workspace = true
+
+[lints]
+workspace = true

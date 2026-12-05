@@ -1,0 +1,68 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/protocol",
+    "crates/crypto",
+    "crates/browser",
+    "crates/app",
+    "crates/broker",
+    "crates/testkit",
+]
+# cargo-fuzz crate: built separately with a pinned nightly toolchain.
+exclude = ["fuzz", "vendor"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+rust-version = "1.85"
+publish = false
+
+[workspace.dependencies]
+peerzilla-core = { path = "crates/core" }
+peerzilla-protocol = { path = "crates/protocol" }
+peerzilla-crypto = { path = "crates/crypto" }
+peerzilla-browser = { path = "crates/browser" }
+peerzilla-testkit = { path = "crates/testkit" }
+sha2 = "0.10"
+hmac = "0.12"
+hkdf = "0.12"
+aes-gcm = "0.10"
+spake2 = "0.4"
+zeroize = { version = "1", features = ["derive"] }
+subtle = "2"
+getrandom = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+# Must match the installed wasm-bindgen CLI exactly.
+wasm-bindgen = "=0.2.128"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = "0.3"
+qrcode = { version = "0.14", default-features = false }
+rqrr = "0.11"
+proptest = "1"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+
+[profile.release]
+panic = "unwind"
+opt-level = 3
+
+[profile.wasm-release]
+inherits = "release"
+opt-level = "s"
+panic = "abort"
+lto = true
+codegen-units = 1
+strip = "debuginfo"
+
+# Panic fix for crafted QR images; see vendor/rqrr/PEERZILLA-PATCH.md.
+[patch.crates-io]
+rqrr = { path = "vendor/rqrr" }

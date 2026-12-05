@@ -1,0 +1,21 @@
+[package]
+name = "peerzilla-broker"
+description = "Optional ephemeral memory-only PeerZilla signaling broker. Never handles file bytes."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+peerzilla-protocol.workspace = true
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "signal"] }
+axum = { version = "0.8", features = ["ws"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+serde_json.workspace = true
+getrandom.workspace = true
+
+[dev-dependencies]
+tokio-tungstenite = "0.26"
+
+[lints]
+workspace = true

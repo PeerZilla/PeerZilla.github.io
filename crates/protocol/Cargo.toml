@@ -1,0 +1,20 @@
+[package]
+name = "peerzilla-protocol"
+description = "Canonical PeerZilla wire format: record frames, strict deterministic CBOR, control messages, manifest, credit, broker signaling."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+peerzilla-core.workspace = true
+sha2.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+base64.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

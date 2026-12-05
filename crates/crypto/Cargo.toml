@@ -1,0 +1,27 @@
+[package]
+name = "peerzilla-crypto"
+description = "PeerZilla suite wrapper: SPAKE2 pairing, HKDF key schedule, AEAD records, manual-mode HMAC, resume tokens. Candidate profile pending independent review."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+peerzilla-protocol.workspace = true
+sha2.workspace = true
+hmac.workspace = true
+hkdf.workspace = true
+aes-gcm.workspace = true
+spake2.workspace = true
+zeroize.workspace = true
+subtle.workspace = true
+getrandom.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { workspace = true, features = ["js"] }
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,55 @@
+# Pull-request verification (read-only). Actions are pinned to full commit
+# SHAs (tag in the trailing comment), resolved 2026-12-05 (doc 08).
+name: Verify
+on:
+  pull_request:
+    branches: [deployment]
+permissions:
+  contents: read
+concurrency:
+  group: peerzilla-verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain
+      - name: Pinned wasm-bindgen CLI (must equal the locked crate)
+        run: |
+          v=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')
+          cargo install wasm-bindgen-cli --locked --version "$v"
+      - name: Supply chain
+        run: |
+          cargo install cargo-deny --locked --version 0.20.2
+          cargo deny check
+      - name: Build strict profile and verify dist (runs fmt, clippy, tests)
+        run: |
+          ./scripts/build-release.sh dist
+          ./scripts/verify-dist.sh dist
+      - name: Build broker profile and verify dist
+        env:
+          PEERZILLA_BROKER_URL: wss://broker.example.invalid/ws
+        run: |
+          SKIP_CHECKS=1 ./scripts/build-release.sh dist-broker
+          ./scripts/verify-dist.sh dist-broker
+  fuzz-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Short fuzz runs on a pinned nightly
+        run: |
+          rustup toolchain install nightly-2026-06-23 --profile minimal
+          cargo install cargo-fuzz --locked --version 0.13.2
+          cd fuzz
+          cargo +nightly-2026-06-23 fuzz run qr regressions/qr/* -- -runs=0
+          for t in frame invite manifest signal qr broker; do
+            cargo +nightly-2026-06-23 fuzz run "$t" -- -max_total_time=60
+          done

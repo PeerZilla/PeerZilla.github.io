@@ -1,0 +1,32 @@
+[package]
+name = "peerzilla-browser"
+description = "Browser boundary adapters: RTC, WebSocket signaling, files, sinks, clocks, random, QR, visibility, clipboard."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+peerzilla-core.workspace = true
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+js-sys.workspace = true
+qrcode.workspace = true
+rqrr.workspace = true
+web-sys = { workspace = true, features = [
+  "Window", "Document", "Element", "HtmlElement", "Node", "Text", "Performance", "Crypto",
+  "Location", "History", "Navigator", "Event", "EventTarget", "KeyboardEvent",
+  "DragEvent", "DataTransfer", "File", "FileList", "Blob", "BlobPropertyBag", "Url",
+  "HtmlAnchorElement", "HtmlInputElement", "HtmlTextAreaElement", "HtmlVideoElement",
+  "HtmlCanvasElement", "CanvasRenderingContext2d", "ImageData", "ImageBitmap",
+  "MediaDevices", "MediaStream", "MediaStreamTrack", "MediaStreamConstraints",
+  "RtcPeerConnection", "RtcConfiguration", "RtcIceServer", "RtcDataChannel", "RtcDataChannelInit",
+  "RtcDataChannelType", "RtcDataChannelState", "RtcSessionDescriptionInit", "RtcSdpType",
+  "RtcPeerConnectionIceEvent", "RtcIceCandidate", "RtcIceCandidateInit", "RtcDataChannelEvent",
+  "RtcIceGatheringState", "RtcIceConnectionState", "RtcPeerConnectionState", "RtcSessionDescription",
+  "MessageEvent", "WebSocket", "BinaryType", "CloseEvent", "VisibilityState", "PageTransitionEvent",
+  "MediaQueryList", "HtmlButtonElement", "HtmlProgressElement", "HtmlDialogElement", "CompositionEvent", "InputEvent", "CssStyleDeclaration",
+] }
+
+[lints]
+workspace = true

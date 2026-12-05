@@ -1,0 +1,27 @@
+# 11 · Engineering references
+Consult current primary documentation during implementation; baseline consulted 5 December 2026. URLs are supplied for follow-up, not endorsements of libraries or infrastructure. The handoff interprets them; the proposed protocol and numerical budgets are not standards.
+- WebRTC project, Getting started with peer connections: https://webrtc.org/getting-started/peer-connections — signaling external to peer API, ICE server role.
+- MDN, Signaling and video calling: https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Signaling_and_video_calling — exchange offer/answer, ICE and candidates.
+- IETF RFC 8831: https://datatracker.ietf.org/doc/html/rfc8831 — data channels SCTP over DTLS.
+- MDN, Using WebRTC data channels: https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Using_data_channels — buffering, message sizes.
+- MDN, bufferedAmountLowThreshold: https://developer.mozilla.org/en-US/docs/Web/API/RTCDataChannel/bufferedAmountLowThreshold — backpressure notification.
+- MDN, RTCSctpTransport.maxMessageSize: https://developer.mozilla.org/en-US/docs/Web/API/RTCSctpTransport/maxMessageSize — negotiated frame size.
+- RFC 9382 SPAKE2: https://www.rfc-editor.org/rfc/rfc9382.html — password-authenticated exchange, explicit roles, key confirmation; review concrete suite.
+- MDN, showSaveFilePicker: https://developer.mozilla.org/en-US/docs/Web/API/Window/showSaveFilePicker — limited availability, secure context, user interaction.
+- MDN, Page Visibility: https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API — page lifecycle throttling.
+- MDN, MediaDevices.getUserMedia: https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia — permission and HTTPS.
+- wasm-bindgen, web-sys: https://wasm-bindgen.github.io/wasm-bindgen/contributing/web-sys/index.html — WebIDL binding generation.
+- GitHub, What is GitHub Pages?: https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages — static hosting.
+- GitHub, limits: https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits — published size, bandwidth, builds and quotas.
+- GitHub, custom workflows: https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages — CI publication.
+- GitHub, configuring publishing source: https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site — commits via GITHUB_TOKEN do not trigger Pages builds.
+- GitHub, GITHUB_TOKEN: https://docs.github.com/en/actions/concepts/security/github_token — recursion and scoped token concerns.
+- MDN, frame-ancestors: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors — response header limitations.
+- IETF RFC 9846 §5.5: https://www.rfc-editor.org/rfc/rfc9846.html#section-5.5 — TLS-specific key limits.
+- MDN performance.now: https://developer.mozilla.org/en-US/docs/Web/API/Performance/now — platform differences during sleep.
+- W3C WCAG 2.2 non-text contrast: https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast — necessary control edges/state indicators.
+- Cargo Book, profiles: https://doc.rust-lang.org/stable/cargo/reference/profiles.html — custom profiles and restrictions on package panic/LTO overrides.
+- MDN, Screen Wake Lock API: https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API — visibility and user controls.
+- Official deploy-pages action: https://github.com/actions/deploy-pages — page_url output and deployment permissions.
+- GitHub Actions concurrency: https://docs.github.com/en/actions/concepts/workflows-and-actions/concurrency — running/pending semantics.
+- Additional standards to consult at implementation: RFC 8445 (ICE), RFC 8489 (STUN), RFC 8656 (TURN), RFC 8841 (SDP max message size), RFC 5869 (HKDF), RFC 9846 §5.5 (TLS-specific AEAD limits, not custom record bounds; supersedes RFC 8446), RFC 8949 §4.2 (deterministic CBOR encoding, the "canonical" encoding doc 04 requires), WCAG 2.2. Validate exact versions and suite against primary documents.

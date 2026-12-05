@@ -1,0 +1,61 @@
+[package]
+name = "peerzilla-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+rqrr = "0.11"
+peerzilla-core = { path = "../crates/core" }
+peerzilla-protocol = { path = "../crates/protocol" }
+peerzilla-broker = { path = "../crates/broker" }
+
+[[bin]]
+name = "frame"
+path = "fuzz_targets/frame.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "invite"
+path = "fuzz_targets/invite.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "manifest"
+path = "fuzz_targets/manifest.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "signal"
+path = "fuzz_targets/signal.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "qr"
+path = "fuzz_targets/qr.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "broker"
+path = "fuzz_targets/broker.rs"
+test = false
+doc = false
+bench = false
+
+# Panic fix for crafted QR images; see vendor/rqrr/PEERZILLA-PATCH.md.
+[patch.crates-io]
+rqrr = { path = "../vendor/rqrr" }

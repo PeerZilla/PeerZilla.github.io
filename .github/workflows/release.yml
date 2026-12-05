@@ -1,0 +1,132 @@
+# The scripts this workflow calls are in scripts/. Actions are pinned to full
+# commit SHAs (tag in the trailing comment), resolved 2026-12-05. Still NOT runnable until the `web` branch and protected
+# environments exist and .github/allowed_signers holds the owner's reviewed
+# signing keys for tag verification (doc 08).
+name: Verify and release
+on:
+  pull_request:
+    branches: [deployment]
+  push:
+    branches: [deployment]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.ref == 'refs/heads/deployment' && github.event_name != 'pull_request' && 'peerzilla-production' || format('peerzilla-verify-{0}', github.ref) }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full ancestry and signed tag verification
+          persist-credentials: false
+      - name: Verify signed version tag and protected branch ancestry
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          PEERZILLA_ALLOWED_SIGNERS: .github/allowed_signers # owner-reviewed; not yet created
+        run: ./scripts/verify-tag.sh # requires reviewed trust roots; no write permissions
+      - name: Test and build pinned toolchain
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          # PEERZILLA_BROKER_URL / PEERZILLA_ICE_URLS: set only for the approved A profile.
+        run: |
+          ./scripts/build-release.sh
+          ./scripts/verify-dist.sh dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-dist
+          path: dist/
+          include-hidden-files: true
+  # Tag runs verify only; publication requires protected deployment branch.
+  publish-web:
+    if: github.ref == 'refs/heads/deployment' && github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    environment: release-web # configure protected branch + reviewers
+    outputs:
+      web-sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: source
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: web
+          path: generated
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-dist
+          path: dist
+      - name: Verify, commit exact dist in pre-initialized web checkout
+        id: commit
+        run: |
+          # Script MUST verify dist checksums/provenance, safe generated path,
+          # exclude .git, regular commit, push without force, and write the
+          # exact web commit as sha=<full SHA> to $GITHUB_OUTPUT (fail if unset).
+          source/scripts/publish-web.sh dist generated "${{ github.sha }}"
+  pages-artifact:
+    needs: publish-web
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.publish-web.outputs.web-sha }}
+          persist-credentials: false
+      - name: Verify published tree provenance/checksums
+        run: |
+          test -f index.html
+          sha256sum -c SHA256SUMS
+          # Also validate build-info source SHA against this workflow source,
+          # exact manifest allowlist (no extra files or symlinks), and exclude .git.
+          # Implement in a trusted verifier before enabling this template.
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: .
+          include-hidden-files: true # keep .nojekyll; .git/.github are always excluded
+  deploy:
+    needs: [pages-artifact, publish-web]
+    runs-on: ubuntu-latest
+    outputs:
+      page-url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: deployment
+  post-deploy-health:
+    needs: [deploy, publish-web]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-dist
+          path: expected-dist
+      - name: Verify live site and expected assets
+        env:
+          DEPLOYED_URL: ${{ needs.deploy.outputs.page-url }}
+          EXPECTED_SOURCE_SHA: ${{ github.sha }}
+          EXPECTED_WEB_SHA: ${{ needs.publish-web.outputs.web-sha }}
+        # smoke.sh must allowlist the configured HTTPS Pages origin/path, validate
+        # build-info source SHA and expected asset hashes, use bounded retries, fail on mismatch.
+        # Web commit SHA is external provenance, not a self-referential embedded value.
+        run: ./scripts/smoke.sh "$DEPLOYED_URL" "$EXPECTED_SOURCE_SHA" "$EXPECTED_WEB_SHA" expected-dist

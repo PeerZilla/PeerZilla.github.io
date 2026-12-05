@@ -1,0 +1,3 @@
+[alias]
+# Reference WASM compilation (doc 07/08): separate abort/size profile, never workspace-wide.
+wasm-app = "build --locked --target wasm32-unknown-unknown -p peerzilla-app --profile wasm-release"

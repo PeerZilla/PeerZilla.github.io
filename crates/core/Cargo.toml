@@ -1,0 +1,15 @@
+[package]
+name = "peerzilla-core"
+description = "Pure deterministic PeerZilla policy: invitations, clocks, admission, ETA, scheduler, state."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true
