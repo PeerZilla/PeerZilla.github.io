@@ -1,7 +1,8 @@
 # The scripts this workflow calls are in scripts/. Actions are pinned to full
-# commit SHAs (tag in the trailing comment), resolved 2026-12-05. Still NOT runnable until the `web` branch and protected
-# environments exist and .github/allowed_signers holds the owner's reviewed
-# signing keys for tag verification (doc 08).
+# commit SHAs (tag in the trailing comment), resolved 2026-12-05. Still NOT
+# runnable until the `web` branch and protected environments exist and
+# .github/allowed_signers holds the owner's reviewed signing keys for tag
+# verification (doc 08).
 name: Verify and release
 on:
   pull_request:
@@ -28,6 +29,10 @@ jobs:
         env:
           PEERZILLA_ALLOWED_SIGNERS: .github/allowed_signers # owner-reviewed; not yet created
         run: ./scripts/verify-tag.sh # requires reviewed trust roots; no write permissions
+      - name: Pinned wasm-bindgen CLI (must equal the locked crate)
+        run: |
+          v=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')
+          cargo install wasm-bindgen-cli --locked --version "$v"
       - name: Test and build pinned toolchain
         env:
           SOURCE_SHA: ${{ github.sha }}
