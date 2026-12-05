@@ -8,3 +8,9 @@
 .claude/launch.json
 /planning
 /design
+# libFuzzer writes these to the working directory when run from fuzz/
+/fuzz/crash-*
+/fuzz/leak-*
+/fuzz/oom-*
+/fuzz/slow-unit-*
+/fuzz/timeout-*
