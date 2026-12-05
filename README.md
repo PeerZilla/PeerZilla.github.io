@@ -35,7 +35,7 @@ Each share holds at most 100 files and 20 GiB in total. These are initial policy
 
 ### Known limitations
 
-- The default build configures no STUN or TURN servers, so devices usually connect only when they can reach each other directly, such as on the same network.
+- The default build configures no STUN or TURN servers, so devices connect only when they are on the same network and that network lets them find each other by multicast DNS. Phones on mobile data, or devices on different Wi-Fi networks, cannot connect to each other.
 - Mobile browsers may pause or end a transfer when the screen locks or the browser goes to the background. Keep the page open.
 - Manual mode does not resume after a dropped connection.
 

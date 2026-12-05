@@ -518,14 +518,32 @@ fn new_link(low: u64, no: u32, rno: u32, generation: u32) -> Option<Link> {
         })
     });
     let on_low = Closure::<dyn FnMut()>::new(|| defer(pump_reads));
+    // ICE failure before the first channel opened ends the recipient now; a
+    // failed reconnect generation is left to the retry timer.
+    let pc = link.pc.clone();
+    let on_ice = Closure::<dyn FnMut()>::new(move || {
+        if rtc::failed(&pc) {
+            defer(move |a| {
+                if current(a, no, rno, generation)
+                    && a.recipient(no, rno).is_some_and(|r| r.peer.is_none())
+                {
+                    give_up(a, no, rno);
+                    schedule_render();
+                }
+            });
+        }
+    });
     ch.set_onopen(Some(on_open.as_ref().unchecked_ref()));
     ch.set_onmessage(Some(on_msg.as_ref().unchecked_ref()));
     ch.set_onclose(Some(on_close.as_ref().unchecked_ref()));
     ch.set_onbufferedamountlow(Some(on_low.as_ref().unchecked_ref()));
+    link.pc
+        .set_oniceconnectionstatechange(Some(on_ice.as_ref().unchecked_ref()));
     link.hooks.push(Box::new(on_open));
     link.hooks.push(Box::new(on_msg));
     link.hooks.push(Box::new(on_close));
     link.hooks.push(Box::new(on_low));
+    link.hooks.push(Box::new(on_ice));
     Some(link)
 }
 
@@ -592,9 +610,14 @@ fn start_offer(a: &mut App, no: u32, rno: u32) {
         let sdp = rtc::offer(&pc).await;
         with(|a| {
             let Ok(sdp) = sdp else {
-                if let Some(r) = a.recipient(no, rno) {
-                    r.status = Status::Failed("err.direct");
+                // Typically no usable network interface. Release the manual
+                // offer slot too, or the share would show "Preparing offer…" forever.
+                if a.recipient(no, rno).is_some_and(|r| r.manual) {
+                    if let Some(s) = a.share(no) {
+                        s.manual_busy = false;
+                    }
                 }
+                give_up(a, no, rno);
                 return;
             };
             let manual = a.recipient(no, rno).is_some_and(|r| r.manual);
@@ -745,6 +768,20 @@ pub fn manual_connect(a: &mut App, no: u32) {
                 ));
             }
             apply_answer(a, no, rno, ans.sdp);
+            // Without this the recipient would show "Connecting…" forever when
+            // the two devices cannot reach each other.
+            if let Some(r) = a.recipient(no, rno) {
+                r._retry = Some(Timeout::new((ICE_DEADLINE_S * 1000.0) as i32, move || {
+                    defer(move |a| {
+                        if a.recipient(no, rno)
+                            .is_some_and(|r| r.peer.is_none() && !r.status.terminal())
+                        {
+                            give_up(a, no, rno);
+                            schedule_render();
+                        }
+                    })
+                }));
+            }
         }
         Err(_) => m.error = Some("err.manual"),
     }

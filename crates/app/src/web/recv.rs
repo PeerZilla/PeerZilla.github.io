@@ -10,7 +10,7 @@ use peerzilla_browser::signal::Ws;
 use peerzilla_browser::sinks::{self, BlobSink, StreamSink};
 use peerzilla_browser::timer::Timeout;
 use peerzilla_core::invite::InviteCode;
-use peerzilla_core::limits::{MAX_BLOB_FILES_PER_TAB, RECONNECT_DEADLINE_S};
+use peerzilla_core::limits::{ICE_DEADLINE_S, MAX_BLOB_FILES_PER_TAB, RECONNECT_DEADLINE_S};
 use peerzilla_core::model::View;
 use peerzilla_crypto::manual::ManualOffer;
 use peerzilla_crypto::secret::random;
@@ -24,6 +24,13 @@ use wasm_bindgen::JsCast;
 
 /// Overall pairing + ICE deadline for one attempt.
 const CONNECT_DEADLINE_MS: i32 = 60_000;
+
+/// Manual answerer: until the sender's offer expires (it refuses answers after
+/// that), plus the ICE deadline for the connection the answer then starts.
+fn manual_deadline_ms(offer: &ManualOffer) -> i32 {
+    let left_s = offer.expires.saturating_sub(wall_s()) as f64;
+    ((left_s + ICE_DEADLINE_S) * 1000.0).min(i32::MAX as f64) as i32
+}
 
 /// Parses `v1.<route>.<secret>` (base64url) from a `#join=` fragment.
 pub fn parse_join(rest: &str) -> Option<QrInvite> {
@@ -69,28 +76,33 @@ pub fn accept_link(a: &mut App, text: &str) {
     }
 }
 
+/// The first connection of an attempt did not come up (deadline or ICE failure).
+fn connect_failed(a: &mut App, no: u32) {
+    if let Some(r) = a.receive(no) {
+        if r.peer.is_none() && !r.status.terminal() {
+            let bound = matches!(r.pairing, Some(ReceiverPairing::Bound { .. }));
+            fail(
+                r,
+                if bound || r.manual {
+                    "err.direct"
+                } else {
+                    "err.code"
+                },
+            );
+            a.admission.finish();
+        }
+    }
+    schedule_render();
+}
+
+fn connect_deadline(no: u32, ms: i32) -> Timeout {
+    Timeout::new(ms, move || defer(move |a| connect_failed(a, no)))
+}
+
 fn new_receive(a: &mut App, manual: bool, attempt: [u8; 16]) -> u32 {
     let no = a.next_receive;
     a.next_receive += 1;
-    let deadline = Timeout::new(CONNECT_DEADLINE_MS, move || {
-        defer(move |a| {
-            if let Some(r) = a.receive(no) {
-                if r.peer.is_none() && !r.status.terminal() {
-                    let bound = matches!(r.pairing, Some(ReceiverPairing::Bound { .. }));
-                    fail(
-                        r,
-                        if bound || r.manual {
-                            "err.direct"
-                        } else {
-                            "err.code"
-                        },
-                    );
-                    a.admission.finish();
-                }
-            }
-            schedule_render();
-        })
-    });
+    let deadline = connect_deadline(no, CONNECT_DEADLINE_MS);
     a.receives.push(Receive {
         no,
         status: if manual {
@@ -315,10 +327,28 @@ fn new_link(no: u32) -> Option<Link> {
         },
     );
     pc.set_ondatachannel(Some(on_dc.as_ref().unchecked_ref()));
+    // A first connection whose ICE checks fail ends now instead of at the
+    // deadline. Later generations are governed by the reconnect deadline.
+    let pc2 = pc.clone();
+    let on_ice = Closure::<dyn FnMut()>::new(move || {
+        if rtc::failed(&pc2) {
+            let pc3 = pc2.clone();
+            defer(move |a| {
+                let ours = a
+                    .receive(no)
+                    .and_then(|r| r.link.as_ref())
+                    .is_some_and(|l| l.pc == pc3);
+                if ours {
+                    connect_failed(a, no);
+                }
+            });
+        }
+    });
+    pc.set_oniceconnectionstatechange(Some(on_ice.as_ref().unchecked_ref()));
     Some(Link {
         pc,
         ch: None,
-        hooks: vec![Box::new(on_dc)],
+        hooks: vec![Box::new(on_dc), Box::new(on_ice)],
     })
 }
 
@@ -435,13 +465,23 @@ pub fn manual_answer(a: &mut App) {
     let pc = link.pc.clone();
     if let Some(r) = a.receive(no) {
         r.link = Some(link);
+        // The answer still has to travel back to the sender by hand, which can
+        // take minutes. Wait as long as the sender's offer accepts an answer,
+        // plus time for ICE, instead of the automatic-pairing deadline.
+        r._deadline = Some(connect_deadline(no, manual_deadline_ms(&offer)));
     }
     wasm_bindgen_futures::spawn_local(async move {
         let sdp = rtc::answer(&pc, &offer.sdp).await;
         with(|a| {
             a.manual_recv.busy = false;
-            let made = sdp.ok().and_then(|sdp| offer.answer(sdp).ok());
-            match made {
+            let Ok(sdp) = sdp else {
+                a.manual_recv.error = Some("err.direct");
+                if let Some(r) = a.receive(no) {
+                    fail(r, "err.direct");
+                }
+                return;
+            };
+            match offer.answer(sdp).ok() {
                 Some((text, ans, keys)) => {
                     a.manual_recv.answer_text = Some(text);
                     a.manual_recv.offer_input.clear();
@@ -466,6 +506,20 @@ pub fn manual_answer(a: &mut App) {
         });
         schedule_render();
     });
+}
+
+/// Manual receiver: abandons the current answer (waiting or failed) so a new
+/// offer can be pasted. A connection that already opened is not touched.
+pub fn manual_reset(a: &mut App) {
+    if let Some(no) = a.manual_recv.receive.take() {
+        if a.receive(no).is_some_and(|r| r.peer.is_none()) {
+            cancel(a, no);
+            close(a, no);
+        }
+    }
+    a.manual_recv.answer_text = None;
+    a.manual_recv.error = None;
+    a.manual_recv.busy = false;
 }
 
 fn channel_open(a: &mut App, no: u32) {

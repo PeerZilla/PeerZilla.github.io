@@ -30,18 +30,92 @@ pub fn create_channel(pc: &RtcPeerConnection) -> RtcDataChannel {
     ch
 }
 
-async fn wait_gathering(pc: &RtcPeerConnection, timeout_ms: i32) {
-    let mut waited = 0;
-    while pc.ice_gathering_state() != RtcIceGatheringState::Complete && waited < timeout_ms {
+/// Upper bound on non-trickle gathering.
+const GATHER_TIMEOUT_MS: i32 = 8000;
+/// Once every candidate type the configuration can produce is present, gathering
+/// ends after this long without a new candidate. Browsers often never report
+/// `complete` promptly (an interface that cannot gather keeps it pending), and
+/// waiting out the full timeout on both sides only delays pairing.
+const GATHER_SETTLE_MS: i32 = 600;
+
+/// Which server-derived candidate types the configuration asks for.
+fn wanted_types(pc: &RtcPeerConnection) -> (bool, bool) {
+    let (mut stun, mut turn) = (false, false);
+    let cfg = crate::call(pc, "getConfiguration", &[]).unwrap_or(JsValue::UNDEFINED);
+    let servers = crate::get(&cfg, "iceServers");
+    if js_sys::Array::is_array(&servers) {
+        for s in js_sys::Array::from(&servers).iter() {
+            let urls = crate::get(&s, "urls");
+            let list: Vec<String> = if js_sys::Array::is_array(&urls) {
+                js_sys::Array::from(&urls)
+                    .iter()
+                    .filter_map(|u| u.as_string())
+                    .collect()
+            } else {
+                urls.as_string().into_iter().collect()
+            };
+            for u in list {
+                let u = u.to_ascii_lowercase();
+                stun |= u.starts_with("stun:") || u.starts_with("stuns:");
+                turn |= u.starts_with("turn:") || u.starts_with("turns:");
+            }
+        }
+    }
+    (stun, turn)
+}
+
+/// Candidate lines of an SDP.
+fn candidates(sdp: &str) -> impl Iterator<Item = &str> {
+    sdp.lines()
+        .map(str::trim)
+        .filter(|l| l.starts_with("a=candidate:"))
+}
+
+async fn wait_gathering(pc: &RtcPeerConnection) {
+    let (want_srflx, want_relay) = wanted_types(pc);
+    let (mut waited, mut quiet, mut seen) = (0, 0, 0usize);
+    while pc.ice_gathering_state() != RtcIceGatheringState::Complete && waited < GATHER_TIMEOUT_MS {
+        let sdp = pc.local_description().map(|d| d.sdp()).unwrap_or_default();
+        let (mut n, mut srflx, mut relay) = (0usize, false, false);
+        for c in candidates(&sdp) {
+            n += 1;
+            srflx |= c.contains(" typ srflx");
+            relay |= c.contains(" typ relay");
+        }
+        if n != seen {
+            seen = n;
+            quiet = 0;
+        }
+        // With STUN configured, a server-reflexive candidate is what lets peers on
+        // different networks connect (a relay candidate also shows the servers
+        // answered). If none arrives, the full timeout applies.
+        let enough = n > 0 && (!want_relay || relay) && (!want_srflx || srflx || relay);
+        if enough && quiet >= GATHER_SETTLE_MS {
+            break;
+        }
         crate::timer::sleep(50).await;
         waited += 50;
+        quiet += 50;
     }
 }
 
+/// The gathered local description. Without a single candidate the other side
+/// has nothing to connect to, so that is an error rather than a useless offer.
 fn local_sdp(pc: &RtcPeerConnection) -> Result<String, JsValue> {
-    pc.local_description()
+    let sdp = pc
+        .local_description()
         .map(|d| d.sdp())
-        .ok_or_else(|| JsValue::from_str("no local description"))
+        .ok_or_else(|| JsValue::from_str("no local description"))?;
+    if candidates(&sdp).next().is_none() {
+        return Err(JsValue::from_str("no ICE candidates"));
+    }
+    Ok(sdp)
+}
+
+/// True once ICE or the overall connection has definitively failed.
+pub fn failed(pc: &RtcPeerConnection) -> bool {
+    pc.ice_connection_state() == web_sys::RtcIceConnectionState::Failed
+        || pc.connection_state() == web_sys::RtcPeerConnectionState::Failed
 }
 
 fn desc(kind: RtcSdpType, sdp: &str) -> RtcSessionDescriptionInit {
@@ -56,7 +130,7 @@ pub async fn offer(pc: &RtcPeerConnection) -> Result<String, JsValue> {
     let sdp = crate::get(&o, "sdp").as_string().unwrap_or_default();
     wasm_bindgen_futures::JsFuture::from(pc.set_local_description(&desc(RtcSdpType::Offer, &sdp)))
         .await?;
-    wait_gathering(pc, 8000).await;
+    wait_gathering(pc).await;
     local_sdp(pc)
 }
 
@@ -70,7 +144,7 @@ pub async fn answer(pc: &RtcPeerConnection, offer_sdp: &str) -> Result<String, J
     let sdp = crate::get(&a, "sdp").as_string().unwrap_or_default();
     wasm_bindgen_futures::JsFuture::from(pc.set_local_description(&desc(RtcSdpType::Answer, &sdp)))
         .await?;
-    wait_gathering(pc, 8000).await;
+    wait_gathering(pc).await;
     local_sdp(pc)
 }
 

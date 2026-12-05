@@ -43,13 +43,26 @@ scripts/build-release.sh dist && scripts/verify-dist.sh dist
   - Wrong-code error and the Japanese locale.
   - Automatic reconnect: the data channel was forcibly closed at 8.4 MiB of a 24 MiB file. The app showed "Reconnecting…", negotiated a new key generation over the broker, resumed from the receiver's committed offset and verified the file.
   - No console errors.
+- Two simulated devices (`scripts/e2e/two-hosts.sh`): each side runs in its own Linux network namespace with its own Chromium, so the peers reach each other only over the simulated network. This found that manual mode failed on real devices; the fixes are listed below. Results with the fixes, manual-only build:
+  - Same LAN: transfer verified.
+  - Same LAN, answer handed back after 75 s: transfer verified. Before the fix this never connected.
+  - Same LAN with multicast DNS blocked: the sender shows "A direct connection could not be established" after 30 s. Before, both sides waited forever.
+  - Two networks behind NAT: fails with that error without STUN. A build with a STUN server (`PEERZILLA_ICE_URLS`) transferred 300 KiB and 64 MiB files with matching checksums, with endpoint-independent NAT on both sides.
+  - Receiver left waiting: shows the error when the sender's offer expires (10 min + 30 s), and Retry starts over.
+
+## Fixed after first deployment (manual mode)
+
+- The receiver closed its connection 60 s after creating the answer, although offers are valid for 10 minutes. Handing the answer back by hand usually takes longer, so manual transfers between two devices almost never connected. The receiver now waits until the offer expires.
+- Neither side reported a connection that could not be made: the sender showed "Connecting…" and the receiver "Waiting for the other device…" forever. ICE failure is now detected on both sides, the sender gives up 30 s after Connect, and the receiver shows the error with Retry (and Cancel while waiting).
+- Every offer and answer waited the full 8 s gathering timeout, because browsers often never report gathering as complete. Gathering now ends 0.6 s after the needed candidates arrive (about 1.5 s per side).
+- An offer without any network candidate (offline, no default route) left the share on "Preparing offer…"; it now fails with the connection error.
 
 ## Known limitations
 
 - Manual mode does not resume after a dropped connection; the spec does not promise it.
 - Automatic reconnect needs the broker. It works only within 10 minutes of pairing (the broker's signaling timeout), with at most 3 retries per drop.
 - A protocol version mismatch shows the generic protocol error rather than a dedicated "update both devices" message.
-- The default build is direct-only (no STUN/TURN), so devices on different networks behind NAT usually cannot connect.
+- The default build is direct-only (no STUN/TURN). Devices connect only if both are on the same network and can resolve each other's multicast DNS (`.local`) names, which guest, office and some phone networks block. Devices on different networks cannot connect without STUN, and without TURN where either side has a symmetric NAT.
 
 ## Needs the owner or outside parties
 

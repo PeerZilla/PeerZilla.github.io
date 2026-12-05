@@ -27,6 +27,16 @@ scripts/build-release.sh dist && scripts/verify-dist.sh dist
   `PEERZILLA_BIND=127.0.0.1:8790 PEERZILLA_ALLOW_LOCALHOST=1 cargo run -p peerzilla-broker`
   and build with `PEERZILLA_BROKER_URL=ws://localhost:8790/ws scripts/build-release.sh dist-broker`.
 
+## Testing a connection between two devices
+
+Two tabs on one machine always reach each other, so they hide most connection problems. On Linux, `scripts/e2e/two-hosts.sh` runs a manual transfer between two simulated devices, each in its own network namespace with its own Chromium. It needs root, iproute2, iptables, Node with Playwright and, for the `nat` scenario, coturn:
+
+```bash
+sudo scripts/e2e/two-hosts.sh dist lan
+```
+
+The scenarios are `lan`, `lan-slow` (the answer is handed back after 75 s), `lan-no-mdns` (expects a clear failure) and `nat`. The `nat` scenario expects a transfer only if the build was made with `PEERZILLA_ICE_URLS=stun:100.64.1.1:3478`; otherwise it expects a failure. The script header has the details.
+
 ## Rules for code
 
 - No hand-written JavaScript business logic; browser access goes through `crates/browser`.

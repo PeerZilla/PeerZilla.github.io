@@ -870,6 +870,13 @@ fn manual(a: &App) -> El {
         }
         Some(ans) => {
             let ans2 = ans.clone();
+            let failed = m
+                .receive
+                .and_then(|no| a.receives.iter().find(|r| r.no == no))
+                .and_then(|r| match r.status {
+                    Status::Failed(k) => Some(k),
+                    _ => None,
+                });
             page = page.children([
                 text("h2", "", &t(l, "manual.receiverStep2")),
                 el("textarea")
@@ -881,8 +888,22 @@ fn manual(a: &App) -> El {
                 button("btn primary", &t(l, "action.copy"), move |_| {
                     copy_text(ans2.clone())
                 }),
-                text("p", "muted", &t(l, "manual.waiting")).attr("role", "status"),
             ]);
+            page = match failed {
+                // The connection this answer started has ended: say so and let
+                // the user start again with a new offer.
+                Some(k) => page.children([
+                    text("p", "error", &t(l, k)).attr("role", "alert"),
+                    text("p", "muted small", &t(l, "manual.limited")),
+                    button("btn", &t(l, "action.retry"), act(recv::manual_reset)),
+                ]),
+                // This side cannot tell a slow hand-off from an unreachable
+                // sender, so starting over is always offered while waiting.
+                None => page.children([
+                    text("p", "muted", &t(l, "manual.waiting")).attr("role", "status"),
+                    button("btn", &t(l, "action.cancel"), act(recv::manual_reset)),
+                ]),
+            };
         }
     }
     if let Some(e) = m.error {
